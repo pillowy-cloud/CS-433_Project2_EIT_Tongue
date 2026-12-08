@@ -1,0 +1,55 @@
+{
+  "model": "baseline-diff + StandardScaler + RidgeCV (baseline)",
+  "up": {
+    "temporal_block_cv_5": {
+      "rmse": {
+        "mean": 0.6080390085833958,
+        "std": 0.014246460353969825,
+        "n_folds": 5
+      },
+      "mae": {
+        "mean": 0.4905578542509918,
+        "std": 0.008663902798234174,
+        "n_folds": 5
+      }
+    },
+    "leave_one_distance_out": {
+      "rmse": {
+        "mean": 0.659989269087742,
+        "std": 0.14575582297576167,
+        "n_folds": 8
+      },
+      "mae": {
+        "mean": 0.5456147355996975,
+        "std": 0.13111746391980572,
+        "n_folds": 8
+      }
+    }
+  },
+  "down": {
+    "temporal_block_cv_5": {
+      "rmse": {
+        "mean": 0.4006526505680408,
+        "std": 0.028033399874417,
+        "n_folds": 5
+      },
+      "mae": {
+        "mean": 0.32102640775511154,
+        "std": 0.018816133279430106,
+        "n_folds": 5
+      }
+    },
+    "leave_one_distance_out": {
+      "rmse": {
+        "mean": 0.4242976608547819,
+        "std": 0.10331332886831368,
+        "n_folds": 8
+      },
+      "mae": {
+        "mean": 0.3445240781881317,
+        "std": 0.10526936302752019,
+        "n_folds": 8
+      }
+    }
+  }
+}
