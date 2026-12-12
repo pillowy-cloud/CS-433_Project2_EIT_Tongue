@@ -1,0 +1,27 @@
+======================================================================
+IS THE VOLTAGE-PRESSURE RELATIONSHIP LINEAR?
+======================================================================
+
+Top 6 channels (largest change vs noise), fit on the 18 file averages:
+  channel | change/noise | R2 line | R2 curve | bend at 12.5 kPa (% of change)
+     6->9 |          9.1 |   0.991 |    0.998 |   -7.4%
+     4->7 |          7.2 |   0.957 |    0.979 |  +13.1%
+     2->4 |          7.1 |   0.986 |    0.987 |   +2.7%
+   10->13 |          6.1 |   0.977 |    0.986 |   +8.4%
+    9->12 |          5.8 |   0.819 |    0.975 |  +37.4%
+    8->11 |          5.8 |   0.981 |    0.986 |   -6.1%
+
+All channels: 18 of 208 react to pressure (change > 3x noise).
+  For those, the straight line explains a median of 98.9% of what the curve explains (R2 line median 0.975, curve 0.986).
+  Median bend: +3.0% of the total change; 56% of channels bend the same way (change speeds up at high pressure).
+
+Models, leave-one-repetition-out RMSE (kPa) overall and per pressure 0,5,...,25:
+  Ridge (straight line)        0.95   1.26 0.97 0.95 0.78 0.91 0.78
+  Ridge + squared voltages     0.97   1.29 0.92 0.95 0.78 0.98 0.82
+  Kernel ridge (curved, RBF)   0.95   1.24 0.99 0.92 0.77 0.89 0.80
+
+All 208 channels squeezed into one number:
+  PCA component 1 (ignores pressure)            R2 line 0.936, R2 curve 0.936
+  PLS component 1 (best single combination)     R2 line 0.972, R2 curve 0.972
+
+Done in 19s. Figures fig17-fig21 are in results/

@@ -1,0 +1,34 @@
+
+======================================================================
+SUMMARY (RMSE on the held-out repetition, mean of 3 splits)
+======================================================================
+ channels |    RFE | Ridge wt | random
+        1 |   2.63 |     2.63 |   8.11
+        2 |   2.00 |     2.30 |   7.54
+        3 |   1.68 |     2.08 |   7.07
+        5 |   1.45 |     1.80 |   6.73
+        8 |   1.20 |     1.39 |   5.54
+       10 |   1.12 |     1.27 |   5.00
+       15 |   1.01 |     1.07 |   4.29
+       20 |   0.95 |     0.97 |   3.57
+       30 |   0.91 |     0.92 |   2.84
+       50 |   0.88 |     0.87 |   1.98
+       75 |   0.87 |     0.86 |   1.56
+      100 |   0.87 |     0.86 |   1.24
+      150 |   0.86 |     0.87 |   1.00
+      208 |   0.87 |     0.87 |   0.87
+
+-> With RFE, 20 channels are within 10% of the error with all 208 (0.95 vs 0.87 kPa).
+
+Stability across the 3 training splits (are the same channels picked?):
+  top 10: overlap (Jaccard) 1.00, 10 channels picked in all 3 splits
+  top 20: overlap (Jaccard) 0.74, 16 channels picked in all 3 splits
+  top 50: overlap (Jaccard) 0.52, 29 channels picked in all 3 splits
+
+Top 20 channels with all data (injection pair i -> measurement pair j, offset):
+  6->9 (3), 4->7 (3), 2->4 (2), 10->13 (3), 8->11 (3), 7->5 (14), 6->8 (2), 9->12 (3), 8->10 (2), 3->6 (3)
+  9->6 (13), 8->6 (14), 10->8 (14), 12->10 (14), 11->9 (14), 4->6 (2), 3->5 (2), 11->13 (2), 12->7 (11), 12->14 (2)
+  95% of the top 20 are measured right next to the injection (offset 2, 3, 13 or 14), vs 31% of all channels.
+  Electrodes used most by the top 20: [6, 7, 8, 9] (each touched by 8 to 9 of the 20 channels, even spread would be 5).
+
+Done in 186s. Figures and tables are in results/

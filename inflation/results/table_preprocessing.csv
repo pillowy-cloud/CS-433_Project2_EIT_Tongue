@@ -1,0 +1,8 @@
+input,rmse_kPa,mae_kPa,r2
+raw values,0.867,0.630,0.9897
+minus baseline,1.404,1.071,0.9730
+divided by frame mean,1.163,0.848,0.9815
+PCA 5 components,1.553,1.147,0.9669
+PCA 10 components,1.325,0.976,0.9759
+PCA 20 components,1.207,0.883,0.9800
+PCA 50 components,1.084,0.785,0.9839
