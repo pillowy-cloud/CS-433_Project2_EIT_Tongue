@@ -1,0 +1,5 @@
+noise_strength,rmse_ridge_kPa,rmse_nn_kPa
+0,0.862,0.853
+0.5,0.857,0.797
+1,0.899,0.842
+2,1.040,0.972
