@@ -22,6 +22,10 @@ pip install -r requirements.txt
 ```
 Then put the data in `data/` (see [`data/README.md`](data/README.md)).
 
+> **Note (inflation part):** the scripts in `inflation/` were tested with Python 3.11.5, numpy 1.24.3,
+> scipy 1.11.1, scikit-learn 1.3.0 and matplotlib 3.7.2 (pinned in `inflation/requirements.txt`).
+> They also need **scipy**. TODO (team): agree on one set of versions and check that all parts run with it.
+
 ## Usage
 ```bash
 python run.py                       # reproduce all results  -> results/*.json
@@ -29,6 +33,20 @@ python run.py --task classification # or bending / inflation
 python scripts/explore_data.py      # exploration figures     -> figures/
 python -m src.data_loader           # check that the data loads correctly
 ```
+
+### Inflation (task 2) – full analysis
+The detailed inflation experiments are in their own folder, see [`inflation/README.md`](inflation/README.md).
+Run them from inside that folder (each script is independent, outputs go to `inflation/results/`):
+```bash
+cd inflation
+python baseline_models.py          # mean, Ridge, PLS, random forest            (~10 s)
+python compare_models.py           # 9 models, input choices, frame averaging   (~1-2 min)
+python tune_neural_network.py      # MLP hyperparameter grid, noise augmentation (~3 min)
+python select_channels.py          # how many / which channels are needed       (~1-2 min)
+python check_linearity.py          # is voltage vs pressure a straight line?    (~10 s)
+python prediction_uncertainty.py   # error bars + "unfamiliar input" alarm      (~2 min)
+```
+By default they read the data from `../data/MLdata-20261121/` (use `--data` / `--bend` to change it).
 
 ## Project structure
 | Path | Content |
@@ -38,7 +56,8 @@ python -m src.data_loader           # check that the data loads correctly
 | `src/preprocessing.py` | Removal of the 48 always-zero channels, baseline correction, optional temporal smoothing, 16×16 reshaping, scaler pipeline. |
 | `src/splits.py` | Leakage-free splits: temporal hold-out, temporal block CV, leave-one-group-out. |
 | `scripts/explore_data.py` | Exploration figures used in the report. |
-| `figures/`, `results/` | Generated outputs. |
+| `inflation/` | Inflation pressure regression (task 2): shared code (`common.py`), final model (`baseline_models.py`, Ridge), model comparison, neural network tuning, channel selection, linearity check, prediction uncertainty. See [`inflation/README.md`](inflation/README.md). |
+| `figures/`, `results/` | Generated outputs (`inflation/results/` for the inflation part). |
 
 ## Dataset
 Recorded by the CREATE lab on 2026-11-21 (`MLdata-20261121`). Each file is one continuous recording
@@ -50,6 +69,7 @@ of 100 frames.
 | `02-bending-up-angle` | 8 | distance 0–6 cm (1 cm steps) | `00.txt` = back to 0 cm **after** the 6 cm step (hysteresis) |
 | `03-bending-down-angle` | 8 | distance 0–6 cm | same as above |
 | `04-inflation` | 18 = 3 repetitions × 6 | pressure 0–25 kPa (5 kPa steps) | one baseline per repetition |
+| `05-inflation-bending` | 2 recordings (`4cm+10kPa`, `6cm+15kPa`) | pressure (`pressure.csv`) | tongue bent **and** inflated at the same time, recorded on 2026-12-08; only used to test the uncertainty / "unfamiliar input" alarm, never for training |
 
 Task 2 files start with two `#` header lines (column names and a **baseline**: mean of 100 rest
 frames), and every line starts with `mean_diff` and `median_diff` before the 256 values. These two
@@ -64,6 +84,11 @@ summary values are not used as features.
 4. **Standardisation** (zero mean, unit variance per channel), fitted **on the training split only**
    inside an sklearn pipeline.
 
+*Inflation exception:* for the inflation pressure the final model uses the **raw 208 voltages,
+only standardised** (steps 1 and 4). Baseline subtraction (step 2) and PCA made the error worse
+(RMSE 1.40 and 1.09 kPa instead of 0.87 kPa in `compare_models.py`).
+Predictions are clipped to the physical range 0–25 kPa.
+
 ### Evaluation and data leakage
 Consecutive frames are almost identical and every class / target value is a single recording, so a
 random frame-level split would leak information between train and test. We use:
@@ -74,6 +99,7 @@ random frame-level split would leak information between train and test. We use:
 - **Task 2 bending:** temporal block CV, and leave-one-distance-out (can the model interpolate a
   distance it never saw?).
 - **Task 2 inflation:** leave-one-repetition-out (a full unseen session with its own baseline).
+  Hyperparameters are tuned on the training repetitions only (nested CV).
 
 Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 
@@ -85,10 +111,20 @@ Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 | Gestures | Logistic regression | 5-fold temporal CV | accuracy 0.989 ± 0.006 |
 | Bending up | Ridge | 5-fold temporal CV | RMSE 0.61 cm |
 | Bending down | Ridge | 5-fold temporal CV | RMSE 0.40 cm |
-| Inflation | Ridge | leave-one-repetition-out | RMSE 1.46 kPa |
+| Inflation | Ridge (final model) | leave-one-repetition-out | RMSE 0.86 kPa, MAE 0.63 kPa, R² 0.99 |
+
+**Inflation – main findings** (details in [`inflation/README.md`](inflation/README.md)):
+- Ridge (0.86 kPa) beats PLS (0.97) and random forest (1.21). A tuned neural network (MLP) gets
+  0.84 kPa, but we keep **Ridge**: it is simpler and the voltage–pressure response is almost linear.
+- Averaging the prediction over 5 frames lowers the error to 0.59 kPa.
+- About **20 of the 208 channels** (next to electrodes 6–9) are enough for 0.95 kPa.
+- Model ensembles give confidence intervals, and an "unfamiliar input" alarm flags frames that do
+  not look like the training data; both were tested on the bent + inflated recordings
+  (`05-inflation-bending`).
 
 ## External libraries
 - NumPy – Harris et al., *Array programming with NumPy*, Nature 585, 2020.
+- SciPy – Virtanen et al., *SciPy 1.0: fundamental algorithms for scientific computing in Python*, Nature Methods 17, 2020.
 - scikit-learn – Pedregosa et al., *Scikit-learn: Machine Learning in Python*, JMLR 12, 2011.
 - Matplotlib – Hunter, *Matplotlib: A 2D graphics environment*, Computing in Science & Engineering 9, 2007.
 
@@ -100,4 +136,5 @@ the appendix of the report.
 ## Contributors
 - Anna – gesture classification, data loader & preprocessing, repository
 - TODO – bending regression
-- TODO – inflation regression
+- Maria Travaglio Ramirez (328358) – inflation regression (`inflation/`)
+
