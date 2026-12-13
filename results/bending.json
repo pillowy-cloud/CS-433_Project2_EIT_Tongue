@@ -1,55 +1,20 @@
 {
-  "model": "baseline-diff + StandardScaler + RidgeCV (baseline)",
+  "model": "baseline-diff + StandardScaler + Ridge (final, same model for up and down), levels 2-6 cm",
+  "evaluation": "leave-one-level-out, alpha chosen by an inner leave-one-level-out",
   "up": {
-    "temporal_block_cv_5": {
-      "rmse": {
-        "mean": 0.6080390085833958,
-        "std": 0.014246460353969825,
-        "n_folds": 5
-      },
-      "mae": {
-        "mean": 0.4905578542509918,
-        "std": 0.008663902798234174,
-        "n_folds": 5
-      }
-    },
-    "leave_one_distance_out": {
-      "rmse": {
-        "mean": 0.659989269087742,
-        "std": 0.14575582297576167,
-        "n_folds": 8
-      },
-      "mae": {
-        "mean": 0.5456147355996975,
-        "std": 0.13111746391980572,
-        "n_folds": 8
-      }
-    }
+    "mae": 0.4225673862542477,
+    "rmse": 0.5208448758097868,
+    "r2": 0.8643603076713439,
+    "mae_pct_range": 10.564184656356193,
+    "mae_interior_levels": 0.3595538702916203,
+    "mae_10_frame_average": 0.28845082998525834
   },
   "down": {
-    "temporal_block_cv_5": {
-      "rmse": {
-        "mean": 0.4006526505680408,
-        "std": 0.028033399874417,
-        "n_folds": 5
-      },
-      "mae": {
-        "mean": 0.32102640775511154,
-        "std": 0.018816133279430106,
-        "n_folds": 5
-      }
-    },
-    "leave_one_distance_out": {
-      "rmse": {
-        "mean": 0.4242976608547819,
-        "std": 0.10331332886831368,
-        "n_folds": 8
-      },
-      "mae": {
-        "mean": 0.3445240781881317,
-        "std": 0.10526936302752019,
-        "n_folds": 8
-      }
-    }
+    "mae": 0.22265376970205458,
+    "rmse": 0.28394620742007287,
+    "r2": 0.9596872756458785,
+    "mae_pct_range": 5.566344242551365,
+    "mae_interior_levels": 0.21643857056384738,
+    "mae_10_frame_average": 0.09868027966466139
   }
 }

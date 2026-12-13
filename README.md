@@ -26,6 +26,11 @@ Then put the data in `data/` (see [`data/README.md`](data/README.md)).
 > scipy 1.11.1, scikit-learn 1.3.0 and matplotlib 3.7.2 (pinned in `inflation/requirements.txt`).
 > They also need **scipy**. TODO (team): agree on one set of versions and check that all parts run with it.
 
+> **Note (bending part):** the scripts in `bending/` were tested with Python 3.12, numpy 1.26.4, pandas 2.2.2,
+> scipy 1.13.1, scikit-learn 1.8.0, matplotlib 3.8.4, xgboost 2.1.3 and torch 2.10.0.
+> Besides the packages above they need pandas, joblib, xgboost and torch.
+
+
 ## Usage
 ```bash
 python run.py                       # reproduce all results  -> results/*.json
@@ -48,6 +53,19 @@ python prediction_uncertainty.py   # error bars + "unfamiliar input" alarm      
 ```
 By default they read the data from `../data/MLdata-20261121/` (use `--data` / `--bend` to change it).
 
+### Bending (task 2) – full analysis
+The detailed bending experiments are in their own folder, see [`bending/README.md`](bending/README.md).
+Run them from inside that folder (outputs go to `bending/results/`, trained models to `bending/models/`):
+```bash
+cd bending
+python run_all.py              # all bending analyses             (~11 min)
+python run_all.py --skip-cnn   # same without the CNN             (~7 min)
+python compare_models.py       # model comparison and final model choice (~20 s)
+```
+By default they read the data from `../data/MLdata-20261121/`.
+
+
+
 ## Project structure
 | Path | Content |
 |---|---|
@@ -57,6 +75,7 @@ By default they read the data from `../data/MLdata-20261121/` (use `--data` / `-
 | `src/splits.py` | Leakage-free splits: temporal hold-out, temporal block CV, leave-one-group-out. |
 | `scripts/explore_data.py` | Exploration figures used in the report. |
 | `inflation/` | Inflation pressure regression (task 2): shared code (`common.py`), final model (`baseline_models.py`, Ridge), model comparison, neural network tuning, channel selection, linearity check, prediction uncertainty. See [`inflation/README.md`](inflation/README.md). |
+| `bending/` | Bending regression (task 2): data loading (`helpers.py`), cross-validation and model choice (`evaluation.py`), model comparison, final Ridge model, sensor characterisation, linearity check, hysteresis and repeatability of the continuous recordings. See [`bending/README.md`](bending/README.md). |
 | `figures/`, `results/` | Generated outputs (`inflation/results/` for the inflation part). |
 
 ## Dataset
@@ -70,6 +89,8 @@ of 100 frames.
 | `03-bending-down-angle` | 8 | distance 0–6 cm | same as above |
 | `04-inflation` | 18 = 3 repetitions × 6 | pressure 0–25 kPa (5 kPa steps) | one baseline per repetition |
 | `05-inflation-bending` | 2 recordings (`4cm+10kPa`, `6cm+15kPa`) | pressure (`pressure.csv`) | tongue bent **and** inflated at the same time, recorded on 2026-12-08; only used to test the uncertainty / "unfamiliar input" alarm, never for training |
+| `06-hysteresis` | 3 continuous recordings | motor angle (`motor.csv`) | motor goes from -270 to +270 deg and back in 45 or 90 deg steps, recorded on 2026-12-09; used by `bending/` for drift and hysteresis |
+| `07-repeatability` | 1 continuous recording, 20 cycles | motor angle and pressure | bend to 270 deg, inflate, vent, return to 0 deg; used by `bending/` for repeatability |
 
 Task 2 files start with two `#` header lines (column names and a **baseline**: mean of 100 rest
 frames), and every line starts with `mean_diff` and `median_diff` before the 256 values. These two
@@ -96,8 +117,10 @@ random frame-level split would leak information between train and test. We use:
 - **Task 1:** temporal splits – the test set is a time block of every recording, with a gap of 5
   frames removed from training around it (5-fold temporal block CV for model selection, last 20 %
   as hold-out).
-- **Task 2 bending:** temporal block CV, and leave-one-distance-out (can the model interpolate a
-  distance it never saw?).
+- **Task 2 bending:** leave-one-distance-out (each distance is predicted by a model that never saw it), with
+  the Ridge regularisation chosen by an inner leave-one-distance-out (nested CV). Below 2 cm the sensor cannot
+  separate the distances (detection limit 2 cm), so the models use 2–6 cm only. On the continuous
+  recordings we leave one cycle out.
 - **Task 2 inflation:** leave-one-repetition-out (a full unseen session with its own baseline).
   Hyperparameters are tuned on the training repetitions only (nested CV).
 
@@ -109,8 +132,8 @@ Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 | Task | Model | Evaluation | Score |
 |---|---|---|---|
 | Gestures | Logistic regression | 5-fold temporal CV | accuracy 0.989 ± 0.006 |
-| Bending up | Ridge | 5-fold temporal CV | RMSE 0.61 cm |
-| Bending down | Ridge | 5-fold temporal CV | RMSE 0.40 cm |
+| Bending up | Ridge (final model) | leave-one-distance-out, 2–6 cm | MAE 0.42 cm, RMSE 0.52 cm, R² 0.86 |
+| Bending down | Ridge (final model) | leave-one-distance-out, 2–6 cm | MAE 0.22 cm, RMSE 0.28 cm, R² 0.96 |
 | Inflation | Ridge (final model) | leave-one-repetition-out | RMSE 0.86 kPa, MAE 0.63 kPa, R² 0.99 |
 
 **Inflation – main findings** (details in [`inflation/README.md`](inflation/README.md)):
@@ -122,19 +145,32 @@ Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
   not look like the training data; both were tested on the bent + inflated recordings
   (`05-inflation-bending`).
 
+**Bending – main findings** (details in [`bending/README.md`](bending/README.md)):
+- Ridge, PLS and SVR are within one standard error of each other in both directions; we keep **Ridge** for
+  both directions (one-standard-error rule). Random forest and MLP are 2–4 times worse.
+- Averaging the prediction over 10 frames lowers the error to 0.29 cm (up) and 0.10 cm (down).
+- Each responsive channel changes linearly with the tendon displacement above 2 cm (median R² 0.95–0.96),
+  which explains why a linear model is enough.
+- On the continuous recordings, most of the error comes from hysteresis: one Ridge per motor direction
+  lowers the angle error from 33–34° to 24–25°.
+
 ## External libraries
 - NumPy – Harris et al., *Array programming with NumPy*, Nature 585, 2020.
 - SciPy – Virtanen et al., *SciPy 1.0: fundamental algorithms for scientific computing in Python*, Nature Methods 17, 2020.
 - scikit-learn – Pedregosa et al., *Scikit-learn: Machine Learning in Python*, JMLR 12, 2011.
 - Matplotlib – Hunter, *Matplotlib: A 2D graphics environment*, Computing in Science & Engineering 9, 2007.
+- pandas – McKinney, *Data structures for statistical computing in Python*, Proc. SciPy, 2010.
+- XGBoost – Chen and Guestrin, *XGBoost: A scalable tree boosting system*, KDD 2016.
+- PyTorch – Paszke et al., *PyTorch: An imperative style, high-performance deep learning library*, NeurIPS 2019.
+- joblib – used to save the trained models.
 
 ## Use of AI tools
 An AI assistant (Claude, Anthropic) was used to help write the data loading, preprocessing and
-evaluation code and this README. All code was reviewed and run by the team; details are given in
-the appendix of the report.
+evaluation code, the bending & inflation analysis code and this README. All code was reviewed and run by the team;
+details are given in the appendix of the report.
 
 ## Contributors
 - Anna – gesture classification, data loader & preprocessing, repository
-- TODO – bending regression
+- Luis Campos  (414941) – bending regression (`bending/`)
 - Maria Travaglio Ramirez (328358) – inflation regression (`inflation/`)
 

@@ -1,14 +1,14 @@
 {
-  "model": "baseline-diff + StandardScaler + RidgeCV (baseline)",
+  "model": "StandardScaler + RidgeCV on raw voltages, predictions clipped to 0-25 kPa (final; details in inflation/)",
   "leave_one_repetition_out": {
     "rmse": {
-      "mean": 1.4578875433870462,
-      "std": 0.3085395932373664,
+      "mean": 0.8608955001344608,
+      "std": 0.033014773657569545,
       "n_folds": 3
     },
     "mae": {
-      "mean": 1.2344149409523733,
-      "std": 0.2992893649100804,
+      "mean": 0.6275259793876282,
+      "std": 0.050805262764454184,
       "n_folds": 3
     }
   }

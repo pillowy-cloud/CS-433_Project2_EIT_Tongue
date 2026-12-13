@@ -4,6 +4,9 @@ import argparse
 import json
 import os
 
+import sys
+from pathlib import Path
+
 import numpy as np
 from sklearn.linear_model import LogisticRegression, RidgeCV
 from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, mean_squared_error
@@ -58,19 +61,23 @@ def run_classification(data_dir):
 
 
 def run_bending(data_dir):
-    def model():  # TODO: final model
-        return make_pipeline_with_scaler(RidgeCV(alphas=np.logspace(-2, 4, 25)))
+    """Final bending model: Ridge on 2-6 cm, leave-one-level-out (full analysis: bending/run_all.py)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "bending"))
+    import helpers
+    from evaluation import block_average, predict_leave_one_group_out, regression_metrics
+    from models import ridge_model
 
-    out = {"model": "baseline-diff + StandardScaler + RidgeCV (baseline)"}
+    helpers.data_dir = Path(data_dir)
+    data = helpers.load_static_data()
+    out = {"model": "baseline-diff + StandardScaler + Ridge (final, same model for up and down), levels 2-6 cm",
+           "evaluation": "leave-one-level-out, alpha chosen by an inner leave-one-level-out"}
     for direction in ["up", "down"]:
-        ds = load_bending(direction, data_dir)
-        X, y = build_features(ds, baseline="diff"), ds.y
-        out[direction] = {
-            "temporal_block_cv_5": evaluate(model, X, y, temporal_block_cv(ds, 5), "regression"),
-            # interpolation test: each distance is predicted by a model that never saw it.
-            # 0 cm appears twice (loading + '00' unloading), so leaving one of them out is easier.
-            "leave_one_distance_out": evaluate(model, X, y, leave_one_group_out(ds), "regression"),
-        }
+        x, y, meta = helpers.select_for_models(data, direction)
+        p = predict_leave_one_group_out(*ridge_model(), x, y, meta.level_cm.values)
+        pb, yb = block_average(p, y, meta.file.values, 10)
+        scores = {k: float(v) for k, v in regression_metrics(y, p).items()}
+        scores["mae_10_frame_average"] = float(abs(pb - yb).mean())
+        out[direction] = scores
     return out
 
 

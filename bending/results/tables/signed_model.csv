@@ -1,0 +1,3 @@
+direction,signed_model_mae,separate_model_mae,direction_correct_pct
+Bending up,1.148706192714986,0.4225673862542477,99.6
+Bending down,1.0564415566198777,0.22265376970205458,97.39999999999999
