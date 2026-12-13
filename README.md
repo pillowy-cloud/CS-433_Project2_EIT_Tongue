@@ -60,7 +60,7 @@ Run them from inside that folder (outputs go to `bending/results/`, trained mode
 cd bending
 python run_all.py              # all bending analyses             (~11 min)
 python run_all.py --skip-cnn   # same without the CNN             (~7 min)
-python compare_models.py       # model comparison and final model choice (~20 s)
+python compare_models.py       # model comparison and final model choice (~40 s)
 ```
 By default they read the data from `../data/MLdata-20261121/`.
 
@@ -111,16 +111,16 @@ only standardised** (steps 1 and 4). Baseline subtraction (step 2) and PCA made 
 Predictions are clipped to the physical range 0–25 kPa.
 
 ### Evaluation and data leakage
-Consecutive frames are almost identical and every class / target value is a single recording, so a
-random frame-level split would leak information between train and test. We use:
+Every class / target value comes from one or a few recordings, so a random frame-level split would put frames of
+every recording in both train and test and give an optimistic score. We use:
 
 - **Task 1:** temporal splits – the test set is a time block of every recording, with a gap of 5
   frames removed from training around it (5-fold temporal block CV for model selection, last 20 %
   as hold-out).
 - **Task 2 bending:** leave-one-distance-out (each distance is predicted by a model that never saw it), with
   the Ridge regularisation chosen by an inner leave-one-distance-out (nested CV). Below 2 cm the sensor cannot
-  separate the distances (detection limit 2 cm), so the models use 2–6 cm only. On the continuous
-  recordings we leave one cycle out.
+  separate the distances (detection limit 2 cm with 10-frame means), so the models use 2–6 cm only. On the continuous
+  recordings we leave one cycle out, and we also train on one recording and test on another.
 - **Task 2 inflation:** leave-one-repetition-out (a full unseen session with its own baseline).
   Hyperparameters are tuned on the training repetitions only (nested CV).
 
@@ -147,12 +147,13 @@ Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 
 **Bending – main findings** (details in [`bending/README.md`](bending/README.md)):
 - Ridge, PLS and SVR are within one standard error of each other in both directions; we keep **Ridge** for
-  both directions (one-standard-error rule). Random forest and MLP are 2–4 times worse.
+  both directions (one-standard-error rule). The MLP is 1.2–1.7 times worse and the
+  random forest 2–4 times worse.
 - Averaging the prediction over 10 frames lowers the error to 0.29 cm (up) and 0.10 cm (down).
-- Each responsive channel changes linearly with the tendon displacement above 2 cm (median R² 0.95–0.96),
+- Most responsive channels change linearly with the tendon displacement above 2 cm (median R² 0.95–0.96),
   which explains why a linear model is enough.
-- On the continuous recordings, most of the error comes from hysteresis: one Ridge per motor direction
-  lowers the angle error from 33–34° to 24–25°.
+- On the continuous recordings, hysteresis is an important part of the error: one Ridge per motor direction
+  lowers the angle error from 33–34° to 24–25° (from 52° to 38° when testing on a different recording).
 
 ## External libraries
 - NumPy – Harris et al., *Array programming with NumPy*, Nature 585, 2020.

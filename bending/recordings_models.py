@@ -11,10 +11,11 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error
 
 import helpers
-from evaluation import predict_leave_one_group_out
+from evaluation import fit_with_grid, predict_leave_one_group_out
 from helpers import branch_colors, branch_names, load_static_data, save_figure, save_table
-from models import recording_models
+from models import recording_models, ridge_model
 from recordings import correct_drift, find_plateaus, read_recording
+
 
 rec_names = helpers.recording_names
 
@@ -49,6 +50,28 @@ def evaluate(corrected):
     save_table((100 * table.drop(columns="frames") / helpers.full_scale_deg), "recording_models_mae_pct", decimals=1)
     save_table(pd.DataFrame(bias_rows).set_index(["recording", "model"]), "recording_models_bias", decimals=1)
     return table, preds
+
+def cross_recording(corrected):
+    """Train Ridge on one recording and test it on another one, with one model or one model per branch."""
+    rows = []
+    for k_train, (x_train, info_train) in corrected.items():
+        for k_test, (x_test, info_test) in corrected.items():
+            if k_train == k_test:
+                continue
+            y_train, y_test = info_train.angle.values, info_test.angle.values
+            cycles = info_train.cycle.values
+            single, _ = fit_with_grid(*ridge_model(), x_train, y_train, cycles)
+            p = np.empty(len(y_test))
+            for b in (1, -1):
+                tr, te = info_train.branch.values == b, info_test.branch.values == b
+                model, _ = fit_with_grid(*ridge_model(), x_train[tr], y_train[tr], cycles[tr])
+                p[te] = model.predict(x_test[te])
+            rows.append({"train": rec_names[k_train], "test": rec_names[k_test],
+                         "Ridge": mean_absolute_error(y_test, single.predict(x_test)),
+                         "Ridge, one per branch": mean_absolute_error(y_test, p)})
+    table = pd.DataFrame(rows).set_index(["train", "test"])
+    save_table(table, "cross_recording_mae_deg", decimals=1)
+    print("mean over the six pairs:", table.mean().round(1).to_dict())
 
 
 def plot_predictions(corrected, table, preds, k="45a"):
@@ -106,6 +129,7 @@ def main():
         corrected[k] = correct_drift(rec, find_plateaus(rec))
     table, preds = evaluate(corrected)
     plot_predictions(corrected, table, preds)
+    cross_recording(corrected)
     summary(table)
 
 
