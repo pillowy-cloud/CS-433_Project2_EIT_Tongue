@@ -1,16 +1,4 @@
-"""
-Reproduce the results of the project.
-
-    python run.py                      # every task
-    python run.py --task classification
-    python run.py --task bending
-    python run.py --task inflation
-
-For now this runs simple *baselines* (logistic regression / ridge regression)
-with the shared loader, preprocessing and leakage-free splits. Each part owner
-replaces the baseline model of their task with the final model, keeping the
-same evaluation so numbers stay comparable. Results go to results/<task>.json.
-"""
+"""Reproduce the results of the project: python run.py [--task classification|bending|inflation]."""
 
 import argparse
 import json
@@ -28,31 +16,40 @@ SEED = 0
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 
 
-def evaluate(model_factory, X, y, splits, kind):
-    """Fit a fresh model on each split, return mean/std of the metrics over folds."""
+def metrics(y_true, pred, kind):
+    """Scores of one fold."""
+    if kind == "classification":
+        return {"accuracy": accuracy_score(y_true, pred),
+                "macro_f1": f1_score(y_true, pred, average="macro")}
+    return {"rmse": float(np.sqrt(mean_squared_error(y_true, pred))),
+            "mae": mean_absolute_error(y_true, pred)}
+
+
+def evaluate(model_factory, X, y, splits, kind, clip=None):
+    """Fit a fresh model on each split, return mean/std of the metrics over folds.
+
+    clip : optional (low, high) range the predictions are clipped to (regression only).
+    """
     scores = []
     for tr, te in splits:
         model = model_factory().fit(X[tr], y[tr])
         pred = model.predict(X[te])
-        if kind == "classification":
-            scores.append({"accuracy": accuracy_score(y[te], pred),
-                           "macro_f1": f1_score(y[te], pred, average="macro")})
-        else:
-            scores.append({"rmse": float(np.sqrt(mean_squared_error(y[te], pred))),
-                           "mae": mean_absolute_error(y[te], pred)})
-    keys = scores[0].keys()
+        if clip is not None:
+            pred = np.clip(pred, *clip)
+        scores.append(metrics(y[te], pred, kind))
     return {k: {"mean": float(np.mean([s[k] for s in scores])),
                 "std": float(np.std([s[k] for s in scores])),
-                "n_folds": len(scores)} for k in keys}
+                "n_folds": len(scores)}
+            for k in scores[0]}
 
 
-# --------------------------------------------------------------------------- #
-# Part 1 – gesture classification (owner: Anna)
-# --------------------------------------------------------------------------- #
 def run_classification(data_dir):
     ds = load_classification(data_dir)
     X, y = build_features(ds), ds.y
-    model = lambda: make_pipeline_with_scaler(LogisticRegression(max_iter=5000))  # TODO: final model
+
+    def model():  # TODO: final model
+        return make_pipeline_with_scaler(LogisticRegression(max_iter=5000))
+
     return {
         "model": "StandardScaler + LogisticRegression (baseline)",
         "temporal_block_cv_5": evaluate(model, X, y, temporal_block_cv(ds, 5), "classification"),
@@ -60,12 +57,11 @@ def run_classification(data_dir):
     }
 
 
-# --------------------------------------------------------------------------- #
-# Part 2a – bending distance regression (owner: TODO)
-# --------------------------------------------------------------------------- #
 def run_bending(data_dir):
+    def model():  # TODO: final model
+        return make_pipeline_with_scaler(RidgeCV(alphas=np.logspace(-2, 4, 25)))
+
     out = {"model": "baseline-diff + StandardScaler + RidgeCV (baseline)"}
-    model = lambda: make_pipeline_with_scaler(RidgeCV(alphas=np.logspace(-2, 4, 25)))  # TODO: final model
     for direction in ["up", "down"]:
         ds = load_bending(direction, data_dir)
         X, y = build_features(ds, baseline="diff"), ds.y
@@ -78,16 +74,18 @@ def run_bending(data_dir):
     return out
 
 
-# --------------------------------------------------------------------------- #
-# Part 2b – inflation pressure regression (owner: TODO)
-# --------------------------------------------------------------------------- #
 def run_inflation(data_dir):
     ds = load_inflation(data_dir)
-    X, y = build_features(ds, baseline="diff"), ds.y
-    model = lambda: make_pipeline_with_scaler(RidgeCV(alphas=np.logspace(-2, 4, 25)))  # TODO: final model
+    # Final model: raw 208 voltages, only standardised. Baseline subtraction made the
+    # error worse (RMSE 1.40 vs 0.87 kPa, see inflation/compare_models.py).
+    X, y = build_features(ds), ds.y
+
+    def model():
+        return make_pipeline_with_scaler(RidgeCV(alphas=np.logspace(-3, 4, 30)))
+
     return {
-        "model": "baseline-diff + StandardScaler + RidgeCV (baseline)",
-        "leave_one_repetition_out": evaluate(model, X, y, leave_one_group_out(ds), "regression"),
+        "model": "StandardScaler + RidgeCV on raw voltages, predictions clipped to 0-25 kPa (final; details in inflation/)",
+        "leave_one_repetition_out": evaluate(model, X, y, leave_one_group_out(ds), "regression", clip=(0, 25)),
     }
 
 
@@ -102,7 +100,8 @@ def main():
 
     np.random.seed(SEED)
     os.makedirs(RESULTS_DIR, exist_ok=True)
-    for name in (TASKS if args.task == "all" else [args.task]):
+    names = list(TASKS) if args.task == "all" else [args.task]
+    for name in names:
         res = TASKS[name](args.data_dir)
         with open(os.path.join(RESULTS_DIR, f"{name}.json"), "w") as f:
             json.dump(res, f, indent=2)
@@ -111,3 +110,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
