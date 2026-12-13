@@ -1,0 +1,10 @@
+recording,model,mean_error_increasing,mean_error_decreasing
+"45 deg steps, run 1",Ridge,-11.517451648460488,24.22320540593211
+"45 deg steps, run 1","Ridge, one per branch",-1.870565203117765,-1.0727326576567067
+"45 deg steps, run 1","ExtraTrees, one per branch",0.08231718743977498,0.26025657944246694
+"45 deg steps, run 2",Ridge,-15.55313359946103,19.6354255638375
+"45 deg steps, run 2","Ridge, one per branch",-5.01643566549649,-3.0147468270174964
+"45 deg steps, run 2","ExtraTrees, one per branch",-0.04532554828930453,0.1578015484859703
+90 deg steps,Ridge,-11.89875421384812,27.2187480956239
+90 deg steps,"Ridge, one per branch",0.2440677595194159,2.3711031640740043
+90 deg steps,"ExtraTrees, one per branch",-0.4853107609282075,-0.3539386109991247

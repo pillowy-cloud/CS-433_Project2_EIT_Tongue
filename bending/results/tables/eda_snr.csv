@@ -1,0 +1,3 @@
+direction,snr_median,snr_max,channels_snr_above_1,top_channels
+Bending up,0.3234538807759775,3.616116352280327,23,"I2-M4, I6-M9, I16-M2, I2-M5, I4-M7"
+Bending down,0.3414141421234957,5.278741531781692,32,"I6-M9, I10-M8, I8-M10, I8-M11, I4-M7"

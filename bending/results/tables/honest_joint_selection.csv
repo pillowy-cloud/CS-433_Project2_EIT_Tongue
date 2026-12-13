@@ -1,0 +1,3 @@
+direction,honest_joint_mae,chosen_in_folds,common_model,common_model_mae
+Bending up,0.4354699128698112,"PLSRegression x4, Ridge x1",Ridge,0.4225673862542477
+Bending down,0.22124097653775476,PLSRegression x5,Ridge,0.22265376970205458
