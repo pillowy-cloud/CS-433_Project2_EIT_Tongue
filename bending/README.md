@@ -1,10 +1,6 @@
 # Bending estimation from EIT on a soft robotic tongue
 
-Code for the bending part of our CS-433 Project 2 (ML4Science, in collaboration with the EPFL CREATE Lab).
-A soft robotic tongue has a hydrogel skin read by electrical impedance tomography (EIT, 16 electrodes,
-256 measurements per frame). A tendon bends the tongue up or down. We predict the tendon displacement
-from a single EIT frame, use one model for both bending directions, show why a linear model is enough,
-and characterise drift, hysteresis and repeatability on continuous recordings.
+Code for the bending part of our CS-433 Project 2 (ML4Science, in collaboration with the EPFL CREATE Lab). A soft robotic tongue has a hydrogel skin read by electrical impedance tomography (EIT, 16 electrodes, 256 measurements per frame). A tendon bends the tongue up or down. We predict the tendon displacement from a single EIT frame, use one model for both bending directions, show why a linear model is enough, and characterise drift, hysteresis and repeatability on continuous recordings.
 
 ## Setup
 
@@ -57,7 +53,7 @@ predictions written by `compare_models.py`, and `recordings_models.py` reads tab
 | `physics_linearity.py` | per-channel linearity and SVD rank of the bending response |
 | `signed_model.py` | one model with a signed target for both directions, and the channels that separate them |
 | `recordings_analysis.py` | drift, drift correction, hysteresis loops, cycle-to-cycle repeatability |
-| `recordings_models.py` | angle prediction on the continuous recordings with and without branch memory |
+| `recordings_models.py` | angle prediction on the continuous recordings with and without branch memory, also tested on a different recording |
 | `helpers.py` | settings, data loading, plotting and saving helpers |
 | `evaluation.py` | cross-validation, metrics and the model selection rule |
 | `models.py`, `cnn.py` | model definitions |
@@ -71,16 +67,16 @@ removed, which leaves 208 features. Features are standardised inside each traini
 columns of the files are dropped (they are the mean and median of dV).
 
 Working range. Below 2 cm the sensor cannot tell the levels apart: the response at 0 and 1 cm is the same
-within noise and the detection limit is 2 cm (`sensor_characterisation.py`). Following our supervisor,
-the models are trained and evaluated on 2-6 cm only, where the response is linear. This is set by
+within noise and the detection limit is 2 cm with 10-frame means (3 cm for single frames in bending up,
+`sensor_characterisation.py`). Following our supervisor, the models are trained and evaluated on 2-6 cm only, where the response is linear. This is set by
 `min_level_cm` in `helpers.py` (set it to 0 to use every level).
 
-Evaluation. Frames of the same file are very similar, so a random split of the frames puts every test
-level in the training set and underestimates the error (Ridge MAE 0.34 and 0.22 cm with a random 80/20
+Evaluation. Each level is a single recording, so a random split of the frames puts every test level in the
+training set and gives an optimistic error (Ridge MAE 0.34 and 0.22 cm with a random 80/20
 split, against 0.42 and 0.22 cm when the level is held out). Every result on the static data therefore uses
 leave-one-level-out: each tendon displacement is predicted by a model that never saw it (5 folds on 2-6 cm).
 Hyper-parameters are chosen by a second leave-one-level-out inside the training levels (nested CV).
-On the continuous recordings we leave one cycle out.
+On the continuous recordings we leave one cycle out, and we also train on one recording and test on another.
 
 Models and grids.
 
@@ -91,12 +87,12 @@ Models and grids.
 | PLS | 1, 2, 3, 5, 8, 12 components |
 | SVR, RBF kernel | C in {1, 10, 100}, gamma in {1e-4, 1e-3, scale} |
 | Random forest | 300 trees, min_samples_leaf = 2 |
-| MLP | one hidden layer of 64 units, alpha = 0.01, early stopping |
+| MLP | one hidden layer of 32 or 64 units, alpha in {0.1, 1, 10, 100}, standardised target |
 
 One model for both directions. Ridge, PLS and SVR are within one standard error of the best model in both
 directions (standard error of the MAE over the folds). We keep the simplest of them, Ridge, with the
-one-standard-error rule (Hastie et al., 2009, sec. 7.10) and the order Ridge, PLS, SVR, MLP, random forest
-fixed before looking at the results. The final models use alpha = 31.6 in both directions.
+one-standard-error rule (Hastie et al., 2009, sec. 7.10) and the simplicity order Ridge, PLS, SVR, MLP,
+random forest. The final models use alpha = 31.6 in both directions.
 
 ## Main results
 
@@ -110,7 +106,7 @@ Static data, 2-6 cm, MAE per frame, leave-one-level-out:
 | PLS | 0.435 | 0.221 |
 | SVR (RBF) | 0.429 | 0.225 |
 | Random forest | 0.916 | 0.833 |
-| MLP | 1.021 | 0.983 |
+| MLP | 0.489 | 0.380 |
 
 - Ridge has R2 = 0.86 (up) and 0.96 (down). Averaging 10 consecutive frames brings the error to 0.29 and 0.10 cm.
 - Choosing the model family inside the nested CV gives 0.435 and 0.221 cm (mean 0.328 cm), so one Ridge
@@ -118,8 +114,10 @@ Static data, 2-6 cm, MAE per frame, leave-one-level-out:
 - None of the extra attempts (`improvements.py`) beats Ridge by more than 2%; XGBoost and the CNN are clearly worse.
 - On the full 0-6 cm range the same Ridge has 0.57 and 0.36 cm; most of the extra error comes from the
   0 and 1 cm levels.
-- On the continuous recordings, Ridge has a MAE of 33-34 deg. One Ridge per branch (angle increasing or
-  decreasing) brings it to 24-25 deg, so most of the error comes from hysteresis.
+- On the continuous recordings (one cycle left out), Ridge has a MAE of 33-34 deg. One Ridge per branch (angle
+  increasing or decreasing) brings it to 24-25 deg, about 27% less, so hysteresis is an important part of the error.
+- The cycles of a recording are almost identical, so this is optimistic. Training on one recording and testing on
+  another gives 52 deg on average, and 38 deg with one Ridge per branch (better in all 6 pairs).
 
 ## Pre-trained models
 

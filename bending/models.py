@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.decomposition import PCA
 from sklearn.dummy import DummyRegressor
@@ -44,8 +45,11 @@ def compared_models(seed=helpers.seed):
                       {"svr__C": [1, 10, 100], "svr__gamma": [1e-4, 1e-3, "scale"]}),
         "Random Forest": (RandomForestRegressor(n_estimators=300, min_samples_leaf=2, n_jobs=-1,
                                                 random_state=seed), None),
-        "MLP": (make_pipeline(StandardScaler(), MLPRegressor(hidden_layer_sizes=(64,), alpha=1e-2, max_iter=2000,
-                                                             early_stopping=True, random_state=seed)), None),
+                "MLP": (TransformedTargetRegressor(
+                    make_pipeline(StandardScaler(), MLPRegressor(max_iter=600, random_state=seed)),
+                    transformer=StandardScaler()),
+                {"regressor__mlpregressor__alpha": [0.1, 1, 10, 100],
+                 "regressor__mlpregressor__hidden_layer_sizes": [(32,), (64,)]}),
     }
 
 

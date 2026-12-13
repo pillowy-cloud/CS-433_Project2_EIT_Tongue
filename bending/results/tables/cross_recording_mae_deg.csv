@@ -1,0 +1,7 @@
+train,test,Ridge,"Ridge, one per branch"
+"45 deg steps, run 1","45 deg steps, run 2",50.72280810895622,40.12442643642516
+"45 deg steps, run 1",90 deg steps,64.81586230936743,54.344812136087874
+"45 deg steps, run 2","45 deg steps, run 1",48.00863203158267,33.23858764426574
+"45 deg steps, run 2",90 deg steps,43.07700398836117,35.547789277485
+90 deg steps,"45 deg steps, run 1",63.263739593194146,37.1509142258182
+90 deg steps,"45 deg steps, run 2",43.66782809244852,30.348548507188333
