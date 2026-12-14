@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from sklearn.linear_model import LogisticRegression, RidgeCV
+from sklearn.linear_model import RidgeCV
 from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, mean_squared_error
 
 from src.data_loader import DEFAULT_DATA_DIR, load_bending, load_classification, load_inflation
@@ -47,16 +47,20 @@ def evaluate(model_factory, X, y, splits, kind, clip=None):
 
 
 def run_classification(data_dir):
+    """Final gesture model: LDA with shrinkage (full analysis: classification/run_all.py).
+
+    The last 20 % of every recording is held out; the temporal CV runs on the remaining frames only.
+    """
+    from classification.models import final_model
+
     ds = load_classification(data_dir)
     X, y = build_features(ds), ds.y
-
-    def model():  # TODO: final model
-        return make_pipeline_with_scaler(LogisticRegression(max_iter=5000))
-
+    dev, test = temporal_holdout(ds, test_frac=0.2, gap=5)
+    dev_cv = [(dev[tr], dev[te]) for tr, te in temporal_block_cv(ds.subset(dev), n_blocks=5, gap=5)]
     return {
-        "model": "StandardScaler + LogisticRegression (baseline)",
-        "temporal_block_cv_5": evaluate(model, X, y, temporal_block_cv(ds, 5), "classification"),
-        "temporal_holdout_last20pct": evaluate(model, X, y, [temporal_holdout(ds)], "classification"),
+        "model": "StandardScaler + LDA (lsqr solver, Ledoit-Wolf shrinkage), raw voltages (final)",
+        "temporal_block_cv_5_on_development_frames": evaluate(final_model, X, y, dev_cv, "classification"),
+        "held_out_test_last20pct": evaluate(final_model, X, y, [(dev, test)], "classification"),
     }
 
 
