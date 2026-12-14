@@ -1,0 +1,31 @@
+{
+  "Dummy (most frequent)": {},
+  "LDA": {
+    "clf__shrinkage": "auto"
+  },
+  "Logistic regression": {
+    "clf__C": 0.1
+  },
+  "Linear SVM": {
+    "clf__C": 0.01
+  },
+  "k-NN": {
+    "clf__n_neighbors": 15,
+    "clf__weights": "distance"
+  },
+  "RBF SVM": {
+    "clf__C": 10,
+    "clf__gamma": 0.001
+  },
+  "MLP": {
+    "clf__alpha": 1,
+    "clf__hidden_layer_sizes": [
+      128,
+      64
+    ]
+  },
+  "Random Forest": {
+    "clf__max_features": "sqrt",
+    "clf__min_samples_leaf": 5
+  }
+}

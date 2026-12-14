@@ -1,0 +1,9 @@
+,rest,bendingup,bendingdown,bendingleft,bendingright,inflateleft,inflateright,inflaterboth
+rest,20,0,0,0,0,0,0,0
+bendingup,0,20,0,0,0,0,0,0
+bendingdown,0,0,20,0,0,0,0,0
+bendingleft,0,0,0,20,0,0,0,0
+bendingright,0,0,0,0,20,0,0,0
+inflateleft,0,0,0,0,0,20,0,0
+inflateright,0,0,0,0,0,0,20,0
+inflaterboth,0,0,0,0,0,0,0,20

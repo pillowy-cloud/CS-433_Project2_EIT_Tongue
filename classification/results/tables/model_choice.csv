@@ -1,0 +1,2 @@
+best_cv_model,threshold,chosen_model,chosen_params
+LDA,1.0,LDA,{'clf__shrinkage': 'auto'}
