@@ -22,6 +22,9 @@ pip install -r requirements.txt
 ```
 Then put the data in `data/` (see [`data/README.md`](data/README.md)).
 
+> **Note (classification part):** the scripts in `classification/` were tested with Python 3.13, numpy 2.5.3,
+> pandas 3.0.5, scikit-learn 1.9.1 and matplotlib 3.11.2 (they also need **pandas**).
+
 > **Note (inflation part):** the scripts in `inflation/` were tested with Python 3.11.5, numpy 1.24.3,
 > scipy 1.11.1, scikit-learn 1.3.0 and matplotlib 3.7.2 (pinned in `inflation/requirements.txt`).
 > They also need **scipy**. TODO (team): agree on one set of versions and check that all parts run with it.
@@ -38,6 +41,16 @@ python run.py --task classification # or bending / inflation
 python scripts/explore_data.py      # exploration figures     -> figures/
 python -m src.data_loader           # check that the data loads correctly
 ```
+
+### Classification (task 1) – full analysis
+The detailed classification experiments are in their own folder, see [`classification/README.md`](classification/README.md).
+Run them from inside that folder (outputs go to `classification/results/`):
+```bash
+cd classification
+python run_all.py              # all classification analyses       (~1 min)
+python compare_models.py       # model comparison and final model choice (~40 s)
+```
+By default they read the data from `../data/MLdata-20261121/`.
 
 ### Inflation (task 2) – full analysis
 The detailed inflation experiments are in their own folder, see [`inflation/README.md`](inflation/README.md).
@@ -73,10 +86,11 @@ By default they read the data from `../data/MLdata-20261121/`.
 | `src/data_loader.py` | Reads the raw files into an `EITDataset` (frames, targets, recording id, time index, baseline, metadata). |
 | `src/preprocessing.py` | Removal of the 48 always-zero channels, baseline correction, optional temporal smoothing, 16×16 reshaping, scaler pipeline. |
 | `src/splits.py` | Leakage-free splits: temporal hold-out, temporal block CV, leave-one-group-out. |
-| `scripts/explore_data.py` | Exploration figures used in the report. |
+| `scripts/explore_data.py` | Overview figure of the task 2 data (`figures/task2_signal_vs_target.png`). |
+| `classification/` | Gesture classification (task 1): data loading through `src/` (`helpers.py`), model definitions (`models.py`), model comparison with temporal CV and final model choice, learning curve, channel selection. See [`classification/README.md`](classification/README.md). |
 | `inflation/` | Inflation pressure regression (task 2): shared code (`common.py`), final model (`baseline_models.py`, Ridge), model comparison, neural network tuning, channel selection, linearity check, prediction uncertainty. See [`inflation/README.md`](inflation/README.md). |
 | `bending/` | Bending regression (task 2): data loading (`helpers.py`), cross-validation and model choice (`evaluation.py`), model comparison, final Ridge model, sensor characterisation, linearity check, hysteresis and repeatability of the continuous recordings. See [`bending/README.md`](bending/README.md). |
-| `figures/`, `results/` | Generated outputs (`inflation/results/` for the inflation part). |
+| `figures/`, `results/` | Generated outputs (each part also has its own `results/` folder). |
 
 ## Dataset
 Recorded by the CREATE lab on 2026-11-21 (`MLdata-20261121`). Each file is one continuous recording
@@ -114,9 +128,10 @@ Predictions are clipped to the physical range 0–25 kPa.
 Every class / target value comes from one or a few recordings, so a random frame-level split would put frames of
 every recording in both train and test and give an optimistic score. We use:
 
-- **Task 1:** temporal splits – the test set is a time block of every recording, with a gap of 5
-  frames removed from training around it (5-fold temporal block CV for model selection, last 20 %
-  as hold-out).
+- **Task 1:** temporal splits – the last 20 % of every recording is a held-out test set used once;
+  models are tuned with a 5-fold temporal block CV on the remaining frames (each fold tests on one
+  time block of every recording, with a gap of 5 frames removed around it). The final model is chosen
+  with the one-standard-error rule, as for bending.
 - **Task 2 bending:** leave-one-distance-out (each distance is predicted by a model that never saw it), with
   the Ridge regularisation chosen by an inner leave-one-distance-out (nested CV). Below 2 cm the sensor cannot
   separate the distances (detection limit 2 cm with 10-frame means), so the models use 2–6 cm only. On the continuous
@@ -127,14 +142,20 @@ every recording in both train and test and give an optimistic score. We use:
 Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 
 ## Results
-*Baselines (to be replaced by the final models):*
-
 | Task | Model | Evaluation | Score |
 |---|---|---|---|
-| Gestures | Logistic regression | 5-fold temporal CV | accuracy 0.989 ± 0.006 |
+| Gestures | LDA with shrinkage (final model) | held-out last 20 % of each recording (5-fold temporal CV on the rest) | accuracy 1.000 (CV 1.000 ± 0.000) |
 | Bending up | Ridge (final model) | leave-one-distance-out, 2–6 cm | MAE 0.42 cm, RMSE 0.52 cm, R² 0.86 |
 | Bending down | Ridge (final model) | leave-one-distance-out, 2–6 cm | MAE 0.22 cm, RMSE 0.28 cm, R² 0.96 |
 | Inflation | Ridge (final model) | leave-one-repetition-out | RMSE 0.86 kPa, MAE 0.63 kPa, R² 0.99 |
+
+**Classification – main findings** (details in [`classification/README.md`](classification/README.md)):
+- The 8 gestures are easy to separate: every model except k-NN is above 98 % accuracy. **LDA** (with Ledoit-Wolf
+  shrinkage) makes no error, in the temporal CV, on the held-out frames, and 99.7 % when trained on frames 0-39
+  and tested on frames 60-99. k-NN (82 %) suffers from giving the noisy channels as much weight as the useful ones.
+- About 10 training frames per gesture are enough for 98 % accuracy.
+- 32 of the 208 channels (the ones next to the injection pair) already give 99 % accuracy.
+- Each gesture is a single recording, so these scores do not tell how the model would do on a new session.
 
 **Inflation – main findings** (details in [`inflation/README.md`](inflation/README.md)):
 - Ridge (0.86 kPa) beats PLS (0.97) and random forest (1.21). A tuned neural network (MLP) gets
@@ -167,11 +188,10 @@ Metrics: accuracy and macro-F1 (task 1); RMSE and MAE in cm or kPa (task 2).
 
 ## Use of AI tools
 An AI assistant (Claude, Anthropic) was used to help write the data loading, preprocessing and
-evaluation code, the bending & inflation analysis code and this README. All code was reviewed and run by the team;
+evaluation code, the classification, bending & inflation analysis code and this README. All code was reviewed and run by the team;
 details are given in the appendix of the report.
 
 ## Contributors
-- Anna – gesture classification, data loader & preprocessing, repository
+- Anna-Miruna Bally (326934) – gesture classification (`classification/`), data loader & preprocessing (`src/`), repository
 - Luis Campos  (414941) – bending regression (`bending/`)
 - Maria Travaglio Ramirez (328358) – inflation regression (`inflation/`)
-
