@@ -38,7 +38,6 @@ Then put the data in `data/` (see [`data/README.md`](data/README.md)).
 ```bash
 python run.py                       # reproduce all results  -> results/*.json
 python run.py --task classification # or bending / inflation
-python scripts/explore_data.py      # exploration figures     -> figures/
 python -m src.data_loader           # check that the data loads correctly
 ```
 
@@ -86,11 +85,10 @@ By default they read the data from `../data/MLdata-20261121/`.
 | `src/data_loader.py` | Reads the raw files into an `EITDataset` (frames, targets, recording id, time index, baseline, metadata). |
 | `src/preprocessing.py` | Removal of the 48 always-zero channels, baseline correction, optional temporal smoothing, 16×16 reshaping, scaler pipeline. |
 | `src/splits.py` | Leakage-free splits: temporal hold-out, temporal block CV, leave-one-group-out. |
-| `scripts/explore_data.py` | Overview figure of the task 2 data (`figures/task2_signal_vs_target.png`). |
 | `classification/` | Gesture classification (task 1): data loading through `src/` (`helpers.py`), model definitions (`models.py`), model comparison with temporal CV and final model choice, learning curve, channel selection. See [`classification/README.md`](classification/README.md). |
 | `inflation/` | Inflation pressure regression (task 2): shared code (`common.py`), final model (`baseline_models.py`, Ridge), model comparison, neural network tuning, channel selection, linearity check, prediction uncertainty. See [`inflation/README.md`](inflation/README.md). |
 | `bending/` | Bending regression (task 2): data loading (`helpers.py`), cross-validation and model choice (`evaluation.py`), model comparison, final Ridge model, sensor characterisation, linearity check, hysteresis and repeatability of the continuous recordings. See [`bending/README.md`](bending/README.md). |
-| `figures/`, `results/` | Generated outputs (each part also has its own `results/` folder). |
+| `results/` | Final scores written by `run.py` (the figures and tables of each part are in its own `results/` folder). |
 
 ## Dataset
 Recorded by the CREATE lab on 2026-11-21 (`MLdata-20261121`). Each file is one continuous recording
