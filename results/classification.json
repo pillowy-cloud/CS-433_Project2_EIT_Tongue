@@ -1,25 +1,25 @@
 {
-  "model": "StandardScaler + LogisticRegression (baseline)",
-  "temporal_block_cv_5": {
+  "model": "StandardScaler + LDA (lsqr solver, Ledoit-Wolf shrinkage), raw voltages (final)",
+  "temporal_block_cv_5_on_development_frames": {
     "accuracy": {
-      "mean": 0.9887499999999999,
-      "std": 0.006123724356957978,
+      "mean": 1.0,
+      "std": 0.0,
       "n_folds": 5
     },
     "macro_f1": {
-      "mean": 0.9887735638345394,
-      "std": 0.006090232429634801,
+      "mean": 1.0,
+      "std": 0.0,
       "n_folds": 5
     }
   },
-  "temporal_holdout_last20pct": {
+  "held_out_test_last20pct": {
     "accuracy": {
-      "mean": 0.99375,
+      "mean": 1.0,
       "std": 0.0,
       "n_folds": 1
     },
     "macro_f1": {
-      "mean": 0.9937460913070669,
+      "mean": 1.0,
       "std": 0.0,
       "n_folds": 1
     }
