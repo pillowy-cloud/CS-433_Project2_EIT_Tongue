@@ -16,7 +16,6 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVR
-from xgboost import XGBRegressor
 
 import helpers
 
@@ -55,6 +54,7 @@ def compared_models(seed=helpers.seed):
 
 def improvement_attempts(seed=helpers.seed):
     """Extra models tried after the main comparison, each aimed at one weakness of Ridge."""
+    from xgboost import XGBRegressor  # only loaded when needed: it can crash together with torch on a Mac
     return {
         "SVR, larger grid": (make_pipeline(StandardScaler(), SVR()),
                              {"svr__C": [1, 10, 100, 1000], "svr__gamma": [3e-5, 1e-4, 3e-4, 1e-3],

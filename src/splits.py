@@ -1,7 +1,7 @@
 """
 Train/test splits that avoid data leakage
 
-Consecutive frames of a recording are almost identical
+With a random split, the model sees frames of every recording during training and the score is too optimistic
 We therefore split along time or along whole recordings
 
 Every function returns / yields (train_idx, test_idx) as integer index arrays,
@@ -30,8 +30,8 @@ def _recording_length(ds: EITDataset) -> np.ndarray:
 def temporal_holdout(ds: EITDataset, test_frac: float = 0.2, gap: int = 5):
     """Last `test_frac` of every recording -> test, the rest -> train
 
-    `gap` frames just before the test part are dropped from training (they are
-    too similar to the first test frames)
+    `gap` frames just before the test part are dropped from training, as a margin
+    between the two parts
     """
     n_per_rec = _recording_length(ds)
     cut = np.floor(n_per_rec * (1 - test_frac)).astype(int)
