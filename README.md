@@ -16,8 +16,8 @@ measurement pairs). We use machine learning to let the robot "feel" its own shap
 Tested with **Python 3.13**, numpy 2.5.3, scikit-learn 1.9.1, matplotlib 3.11.2 (any Python ≥ 3.10 with
 the versions in `requirements.txt` should work).
 ```bash
-git clone <repo-url>
-cd <repo>
+git clone https://github.com/pillowy-cloud/CS-433_Project2_EIT_Tongue.git
+cd CS-433_Project2_EIT_Tongue
 pip install -r requirements.txt
 ```
 Then put the data in `data/` (see [`data/README.md`](data/README.md)).
@@ -27,7 +27,9 @@ Then put the data in `data/` (see [`data/README.md`](data/README.md)).
 
 > **Note (inflation part):** the scripts in `inflation/` were tested with Python 3.11.5, numpy 1.24.3,
 > scipy 1.11.1, scikit-learn 1.3.0 and matplotlib 3.7.2 (pinned in `inflation/requirements.txt`).
-> They also need **scipy**. TODO (team): agree on one set of versions and check that all parts run with it.
+> They also need **scipy**. Each part keeps the versions it was developed with. The main scripts also run
+> with newer versions (Python 3.12, numpy 2.5.5, scikit-learn 1.10.0), and the main results do not change.
+> To install the exact versions of one part, use the numbers in these notes.
 
 > **Note (bending part):** the scripts in `bending/` were tested with Python 3.12, numpy 1.26.4, pandas 2.2.2,
 > scipy 1.13.1, scikit-learn 1.8.0, matplotlib 3.8.4, xgboost 2.1.3 and torch 2.10.0.

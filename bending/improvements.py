@@ -4,17 +4,16 @@ Run compare_models.py first (the Ridge, PLS and SVR predictions are reused).
 Use --skip-cnn to skip the CNN (about 10 minutes on a laptop CPU).
 """
 
+import subprocess
 import sys
 import time
 
 import numpy as np
 import pandas as pd
-import torch
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import LeaveOneGroupOut
 
 import helpers
-from cnn import train_and_predict
 from evaluation import block_average, predict_leave_one_group_out
 from helpers import load_predictions, load_static_data, save_table, select_for_models
 from models import improvement_attempts, predict_with_averaged_training, ridge_model
@@ -47,6 +46,8 @@ def run_attempts(data, predictions):
 
 def run_cnn(data, predictions):
     """Leave-one-level-out error of the CNN, averaged over three seeds."""
+    import torch  # imported here because torch and xgboost can crash when loaded together on a Mac
+    from cnn import train_and_predict
     torch.set_num_threads(8)
     rows = []
     for d in helpers.static_folders:
@@ -69,10 +70,13 @@ def run_cnn(data, predictions):
 def main():
     data = load_static_data()
     predictions = load_predictions()
+    if "--only-cnn" in sys.argv:
+        run_cnn(data, predictions)
+        return
     run_attempts(data, predictions)
     if "--skip-cnn" not in sys.argv:
-        run_cnn(data, predictions)
-
+        # the CNN runs in its own process because torch and xgboost can crash when loaded together on a Mac
+        subprocess.run([sys.executable, __file__, "--only-cnn"], check=True)
 
 if __name__ == "__main__":
     main()
