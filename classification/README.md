@@ -50,8 +50,7 @@ written by `compare_models.py`. Tables go to `results/tables/` (csv) and figures
 Preprocessing. The 48 channels that are zero in every frame are removed, which leaves 208 features
 (raw voltages, no baseline). Features are standardised inside each training fold.
 
-Evaluation. Each gesture is a single continuous recording of 100 frames, and consecutive frames are almost
-identical. We therefore never split frames at random:
+Evaluation. Each gesture is a single continuous recording of 100 frames. Consecutive frames are not more similar than any two frames of the same recording (lag-1 correlation ≈ 0), but all frames of a gesture come from the same session. We therefore test on the end of every recording rather than on random frames:
 
 - the last 20 % of every recording (160 frames) are held-out test frames, used once at the very end;
 - every model is tuned by a grid search with 5-fold temporal block CV on the remaining 600 development
@@ -106,9 +105,7 @@ Accuracy per frame (development: 5-fold temporal CV, mean ± std over folds):
 - Each gesture comes from a single recording of one session, so the test frames come from the same recordings as
   the training frames (later in time). The scores say how well the model separates these 8 recordings over time,
   not how well it would do on a new session; new recordings of the same gestures would be needed for that.
-- The drift inside a recording (first vs last 10 frames) is of the same size as the distance between a gesture
-  and rest (`separation_vs_drift.csv`), yet the models are not confused by it: the drift does not point in the
-  same direction as the gesture patterns.
+- The recordings show no clear drift: the difference between the first and last 10 frames (0.040–0.056) is about what frame-to-frame noise alone gives (0.039–0.043).
 - Everything is deterministic (seed 0).
 
 ## Libraries
