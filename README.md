@@ -20,7 +20,7 @@ git clone https://github.com/pillowy-cloud/CS-433_Project2_EIT_Tongue.git
 cd CS-433_Project2_EIT_Tongue
 pip install -r requirements.txt
 ```
-Then put the data in `data/` (see [`data/README.md`](data/README.md)).
+Then unzip the data: `cd data && unzip MLdata-20261121.zip` (see [`data/README.md`](data/README.md)).
 
 > **Note (classification part):** the scripts in `classification/` were tested with Python 3.13, numpy 2.5.3,
 > pandas 3.0.5, scikit-learn 1.9.1 and matplotlib 3.11.2 (they also need **pandas**).

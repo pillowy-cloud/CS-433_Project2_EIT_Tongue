@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
+!data/MLdata-20261121.zip
