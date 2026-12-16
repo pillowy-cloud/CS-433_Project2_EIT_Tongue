@@ -25,10 +25,10 @@ tables_dir = root / "results" / "tables"
 
 seed = 0
 n_folds = 5        # temporal block CV folds on the development frames
-gap = 5            # frames dropped between training and test parts (consecutive frames are near-duplicates)
+gap = 5            # frames dropped between training and test parts (a safety margin; consecutive frames are not correlated)
 test_frac = 0.2    # last 20 % of every recording = held-out test frames, used once
 
-# Same useful-channel mask as the other parts: 48 channels are zero in every frame.
+# Same useful-channel mask as the other parts: 48 channels are zero in every frame
 useful = np.zeros(256, dtype=bool)
 useful[USEFUL_CHANNELS] = True
 
