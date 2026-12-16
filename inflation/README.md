@@ -41,11 +41,11 @@ pip install -r requirements.txt
 
 ## Data
 
-The data isn't in this folder. The scripts look for it here (paths relative to
-this `inflation` folder):
+The data is in `../data/MLdata-20261121.zip`: unzip it there first (see `../data/README.md`).
+The scripts look for it here (paths relative to this `inflation` folder):
 
 ```
-data/MLdata-20261121/
+../data/MLdata-20261121/
     04-inflation/            1-00.txt ... 3-25.txt   (18 files)
     05-inflation-bending/
         4cm+10kPa_20261208_150025/   eit.txt, pressure.csv, motor.csv, events.csv
