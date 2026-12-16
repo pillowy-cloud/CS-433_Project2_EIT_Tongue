@@ -1,6 +1,6 @@
 # Data
 
-The data is not stored in the repository. Unzip `MLdata-20261121.zip` (from the CREATE lab) here so that you get:
+The data belong to the CREATE Lab (EPFL) and are included with their permission. Unzip them here (`cd data && unzip MLdata-20261121.zip`) so that you get:
 
 ```
 data/MLdata-20261121/
@@ -13,8 +13,7 @@ data/MLdata-20261121/
 └── 07-repeatability/       high force_20261208_150742_20261209_172033/
 ```
 
-`05-inflation-bending/`, `06-hysteresis/` and `07-repeatability/` were recorded by the CREATE lab in December 2026
-and are not in the original zip. Each `06-` and `07-` recording folder contains `eit.txt`, `motor.csv`,
+`05-inflation-bending/`, `06-hysteresis/` and `07-repeatability/` were recorded by the CREATE lab in December 2026. Each `06-` and `07-` recording folder contains `eit.txt`, `motor.csv`,
 `pressure.csv`, `events.csv` and `meta.json`; they are only used by `bending/`.
 
 Another location works too: `python run.py --data-dir /path/to/MLdata-20261121`.
