@@ -14,7 +14,7 @@ Everything runs on a laptop CPU in about one minute.
 
 ## Data
 
-The data are not stored in the repository (see `../data/README.md`). They were recorded and provided by the
+The data are in `../data/MLdata-20261121.zip` (see `../data/README.md`). They were recorded and provided by the
 CREATE Lab. The scripts read them from `../data/MLdata-20261121/01-classification/` (set by `data_dir` in `helpers.py`)
 with the shared loader `../src/data_loader.py`.
 
